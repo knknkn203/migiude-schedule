@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MIGIUDE 空き状況・日程ご希望フォーム</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #1e3a5f;
+      --primary-hover: #162c49;
+      --primary-soft: #eff6ff;
+      --primary-border: #2563eb;
+      --ok-bg: #ecfdf5;
+      --ok-text: #047857;
+      --ok-border: #a7f3d0;
+      --partial-bg: #fffbeb;
+      --partial-text: #b45309;
+      --partial-border: #fde68a;
+      --busy-bg: #f1f5f9;
+      --busy-text: #94a3b8;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 24px 16px 56px;
+    }
+
+    /* Header */
+    .header {
+      margin-bottom: 24px;
+    }
+
+    .brand-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--primary);
+      background: #e2e8f0;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .header h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .header p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .demo-banner {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    /* Layout */
+    .grid-layout {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .grid-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      padding: 20px;
+    }
+
+    /* Calendar Header */
+    .cal-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .cal-title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .nav-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      background: var(--bg);
+      border-color: var(--primary);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Legend */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      background: var(--bg);
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .dot-full {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 1px solid var(--ok-border);
+    }
+
+    .dot-partial {
+      background: var(--partial-bg);
+      color: var(--partial-text);
+      border: 1px solid var(--partial-border);
+    }
+
+    .dot-busy {
+      background: var(--busy-bg);
+      color: var(--busy-text);
+      border: 1px solid var(--border);
+    }
+
+    /* Calendar Grid */
+    .weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .weekdays .sun { color: #dc2626; }
+    .weekdays .sat { color: #2563eb; }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      position: relative;
+      min-height: 280px;
+    }
+
+    .cal-cell {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 66px;
+      padding: 6px 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      text-align: center;
+      user-select: none;
+      transition: transform 0.1s, box-shadow 0.15s, border-color 0.15s;
+    }
+
+    .cal-cell.empty {
+      border: none;
+      background: transparent;
+    }
+
+    .cal-cell .day-num {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .cal-cell .mark {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-top: 2px;
+    }
+
+    .cal-cell .sub-label {
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1.1;
+      margin-top: 1px;
+    }
+
+    /* Status Styles */
+    .cal-cell.status-full {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+      cursor: pointer;
+    }
+
+    .cal-cell.status-full:hover {
+      border-color: var(--ok-text);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .cal-cell.status-morning,
+    .cal-cell.status-afternoon {
+      background: var(--partial-bg);
+      border-color: var(--partial-border);
+      color: var(--partial-text);
+      cursor: pointer;
+    }
+
+    .cal-cell.status-morning:hover,
+    .cal-cell.status-afternoon:hover {
+      border-color: var(--partial-text);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .cal-cell.status-busy,
+    .cal-cell.status-closed,
+    .cal-cell.status-past {
+      background: var(--busy-bg);
+      border-color: transparent;
+      color: var(--busy-text);
+      cursor: default;
+    }
+
+    .cal-cell.status-past {
+      opacity: 0.55;
+    }
+
+    .cal-cell.selected {
+      background: var(--primary-soft) !important;
+      border: 2px solid var(--primary-border) !important;
+      color: var(--primary) !important;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.18);
+    }
+
+    .selected-badge {
+      position: absolute;
+      top: -6px;
+      right: -4px;
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--primary-border);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 999px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .cal-loading {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 64px 0;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--border-strong);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .cal-note {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Right Panel: Form */
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .count-pill {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .selected-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .empty-selection {
+      padding: 16px;
+      border: 1px dashed var(--border-strong);
+      border-radius: 10px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-muted);
+      background: var(--bg);
+    }
+
+    .selected-item {
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+    }
+
+    .selected-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .selected-date-label {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .rank-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffffff;
+      background: var(--primary);
+      padding: 1px 7px;
+      border-radius: 999px;
+      margin-right: 6px;
+    }
+
+    .remove-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .remove-btn:hover {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .slot-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .slot-pill {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .slot-pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .slot-fixed {
+      font-size: 12px;
+      color: var(--partial-text);
+      font-weight: 600;
+    }
+
+    .time-note-wrap {
+      margin-top: 8px;
+    }
+
+    .time-note-input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .time-note-input:focus {
+      outline: none;
+      border-color: var(--primary-border);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    /* Form Fields */
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .req {
+      color: var(--danger);
+      margin-left: 4px;
+      font-size: 11px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary-border);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    textarea.form-control {
+      min-height: 84px;
+      resize: vertical;
+    }
+
+    .error-box {
+      display: none;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--danger-bg);
+      border: 1px solid #fecaca;
+      color: var(--danger);
+      font-size: 13px;
+    }
+
+    .submit-btn {
+      width: 100%;
+      appearance: none;
+      border: none;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 13px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.15s;
+    }
+
+    .submit-btn:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Success View */
+    .success-view {
+      display: none;
+      text-align: center;
+      padding: 28px 16px;
+    }
+
+    .success-icon {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 2px solid var(--ok-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      font-weight: 700;
+    }
+
+    .success-view h2 {
+      margin: 0 0 8px;
+      font-size: 20px;
+    }
+
+    .success-view p {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .success-summary {
+      text-align: left;
+      max-width: 460px;
+      margin: 0 auto 22px;
+      padding: 14px 16px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+    }
+
+    .success-summary ul {
+      margin: 6px 0 0;
+      padding-left: 20px;
+    }
+
+    .secondary-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .secondary-btn:hover {
+      background: var(--bg);
+    }
+
+    @media (max-width: 520px) {
+      .container {
+        padding: 16px 12px 40px;
+      }
+      .card {
+        padding: 14px;
+      }
+      .cal-cell {
+        min-height: 56px;
+        padding: 4px 2px;
+      }
+      .cal-cell .sub-label {
+        font-size: 9px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="brand-badge" id="brandBadge">MIGIUDE</div>
+      <h1 id="pageTitle">空き状況・日程ご希望フォーム</h1>
+      <p>カレンダーからご都合のよい日を選び、日ごとの希望時間帯と会社名・お名前を入力して送信してください。</p>
+      <div class="demo-banner" id="demoBanner">
+        ローカルプレビューモード（モックデータで動作中）。Google Apps Script にデプロイすると実際の Google カレンダーと連動します。
+      </div>
+    </header>
+
+    <div id="mainContent" class="grid-layout">
+      <!-- Left: Calendar -->
+      <section class="card" aria-label="空き日カレンダー">
+        <div class="cal-toolbar">
+          <button type="button" class="nav-btn" id="prevMonthBtn">＜ 前月</button>
+          <div class="cal-title" id="calTitle">----年--月</div>
+          <button type="button" class="nav-btn" id="nextMonthBtn">翌月 ＞</button>
+        </div>
+
+        <div class="legend">
+          <span class="legend-item"><span class="dot dot-full">◯</span> 終日OK</span>
+          <span class="legend-item"><span class="dot dot-partial">△</span> 午前 / 午後のみOK</span>
+          <span class="legend-item"><span class="dot dot-busy">×</span> 予定あり・休業日</span>
+        </div>
+
+        <div class="weekdays">
+          <div class="sun">日</div>
+          <div>月</div>
+          <div>火</div>
+          <div>水</div>
+          <div>木</div>
+          <div>金</div>
+          <div class="sat">土</div>
+        </div>
+
+        <div class="cal-grid" id="calGrid">
+          <div class="cal-loading">
+            <span class="spinner"></span>
+            <span>空き状況を読み込んでいます...</span>
+          </div>
+        </div>
+
+        <p class="cal-note" id="timeHint">
+          ※午前: 9:00〜13:00 / 午後: 13:00〜18:00（予定の前後バッファを考慮して表示しています）
+        </p>
+      </section>
+
+      <!-- Right: Selection & Form -->
+      <section class="card" aria-label="ご希望日程とご連絡先">
+        <div class="section-title">
+          <span>選択中の日程</span>
+          <span class="count-pill" id="selectionCount">0件</span>
+        </div>
+
+        <div class="selected-list" id="selectedList">
+          <div class="empty-selection">
+            カレンダーの <strong>◯</strong> または <strong>△</strong> の日をタップして選んでください。
+          </div>
+        </div>
+
+        <form id="requestForm" novalidate>
+          <div class="form-group">
+            <label for="companyInput">会社名<span class="req">必須</span></label>
+            <input type="text" id="companyInput" class="form-control" placeholder="例：株式会社〇〇" required />
+          </div>
+
+          <div class="form-group">
+            <label for="nameInput">お名前<span class="req">必須</span></label>
+            <input type="text" id="nameInput" class="form-control" placeholder="例：山田 太郎" required />
+          </div>
+
+          <div class="form-group">
+            <label for="noteInput">ご相談内容・メモ（任意）</label>
+            <textarea id="noteInput" class="form-control" placeholder="例：訪問希望です。オンラインでも構いません。"></textarea>
+          </div>
+
+          <div class="error-box" id="errorBox" role="alert"></div>
+
+          <button type="submit" class="submit-btn" id="submitBtn">
+            この日程で希望を送る
+          </button>
+        </form>
+      </section>
+    </div>
+
+    <!-- Success View -->
+    <section class="card success-view" id="successView">
+      <div class="success-icon">✓</div>
+      <h2>日程のご希望を受け付けました</h2>
+      <p>ありがとうございます。内容を確認のうえ、改めて確定のご連絡を差し上げます。</p>
+      <div class="success-summary">
+        <strong>お送りいただいたご希望日程</strong>
+        <ul id="successSummaryList"></ul>
+      </div>
+      <button type="button" class="secondary-btn" id="resetBtn">カレンダーに戻る</button>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      var GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzfvCz6ySPqQBeHX2806nSY264843q-JL8b-U4h8tE634AHmcxpfSgeb1HihdHqMw/exec';
+
+      var state = {
+        brandName: 'MIGIUDE',
+        pageTitle: '空き状況・日程ご希望フォーム',
+        maxSelections: 5,
+        maxMonthsAhead: 2,
+        isFixedMonth: true,
+        morningLabel: '9:00〜13:00',
+        afternoonLabel: '13:00〜18:00',
+        baseYear: 2026,
+        baseMonth: 12,
+        viewYear: 2026,
+        viewMonth: 12,
+        daysMap: {},
+        selections: [], // [{ date, weekdayLabel, dayStatus, slot, timeNote }]
+        loading: false,
+        submitting: false
+      };
+
+      // DOM elements
+      var els = {
+        brandBadge: document.getElementById('brandBadge'),
+        pageTitle: document.getElementById('pageTitle'),
+        demoBanner: document.getElementById('demoBanner'),
+        prevMonthBtn: document.getElementById('prevMonthBtn'),
+        nextMonthBtn: document.getElementById('nextMonthBtn'),
+        calTitle: document.getElementById('calTitle'),
+        calGrid: document.getElementById('calGrid'),
+        timeHint: document.getElementById('timeHint'),
+        selectionCount: document.getElementById('selectionCount'),
+        selectedList: document.getElementById('selectedList'),
+        requestForm: document.getElementById('requestForm'),
+        companyInput: document.getElementById('companyInput'),
+        nameInput: document.getElementById('nameInput'),
+        noteInput: document.getElementById('noteInput'),
+        errorBox: document.getElementById('errorBox'),
+        submitBtn: document.getElementById('submitBtn'),
+        mainContent: document.getElementById('mainContent'),
+        successView: document.getElementById('successView'),
+        successSummaryList: document.getElementById('successSummaryList'),
+        resetBtn: document.getElementById('resetBtn')
+      };
+
+      function init() {
+        els.brandBadge.textContent = state.brandName;
+        els.pageTitle.textContent = state.pageTitle;
+        els.timeHint.textContent =
+          '※午前: ' + state.morningLabel + ' / 午後: ' + state.afternoonLabel + '（予定の前後バッファを考慮して表示しています）';
+
+        if (state.isFixedMonth) {
+          els.prevMonthBtn.style.visibility = 'hidden';
+          els.nextMonthBtn.style.visibility = 'hidden';
+        }
+
+        els.prevMonthBtn.addEventListener('click', function () {
+          moveMonth(-1);
+        });
+        els.nextMonthBtn.addEventListener('click', function () {
+          moveMonth(1);
+        });
+        els.requestForm.addEventListener('submit', handleSubmit);
+        els.resetBtn.addEventListener('click', handleReset);
+
+        renderSelectionList();
+        loadMonth(state.viewYear, state.viewMonth);
+      }
+
+      function monthDiffFromBase(year, month) {
+        return (year * 12 + (month - 1)) - (state.baseYear * 12 + (state.baseMonth - 1));
+      }
+
+      function updateNavButtons() {
+        var diff = monthDiffFromBase(state.viewYear, state.viewMonth);
+        els.prevMonthBtn.disabled = state.loading || diff <= 0;
+        els.nextMonthBtn.disabled = state.loading || diff >= state.maxMonthsAhead;
+      }
+
+      function moveMonth(delta) {
+        var nextDate = new Date(state.viewYear, state.viewMonth - 1 + delta, 1);
+        var ny = nextDate.getFullYear();
+        var nm = nextDate.getMonth() + 1;
+        var diff = monthDiffFromBase(ny, nm);
+        if (diff < 0 || diff > state.maxMonthsAhead) return;
+        state.viewYear = ny;
+        state.viewMonth = nm;
+        loadMonth(ny, nm);
+      }
+
+      function loadMonth(year, month) {
+        state.loading = true;
+        els.calTitle.textContent = year + '年' + month + '月';
+        updateNavButtons();
+        els.calGrid.innerHTML =
+          '<div class="cal-loading"><span class="spinner"></span><span>空き状況を読み込んでいます...</span></div>';
+
+        var url = GAS_API_URL + '?action=availability&year=' + encodeURIComponent(year) + '&month=' + encodeURIComponent(month);
+        fetch(url, { method: 'GET', redirect: 'follow' })
+          .then(function (res) {
+            if (!res.ok) throw new Error('通信エラー (' + res.status + ')');
+            return res.json();
+          })
+          .then(function (json) {
+            state.loading = false;
+            if (!json || !json.ok || !json.data) {
+              throw new Error((json && json.error) || '空き状況の取得に失敗しました。');
+            }
+            applyMonthData(json.data);
+          })
+          .catch(function (err) {
+            state.loading = false;
+            updateNavButtons();
+            els.calGrid.innerHTML =
+              '<div class="cal-loading" style="color:#dc2626;">読み込みに失敗しました: ' +
+              escapeHtml(err && err.message ? err.message : String(err)) +
+              '</div>';
+          });
+      }
+
+      function applyMonthData(data) {
+        if (data.brandName) {
+          state.brandName = data.brandName;
+          els.brandBadge.textContent = data.brandName;
+        }
+        if (data.pageTitle) {
+          state.pageTitle = data.pageTitle;
+          els.pageTitle.textContent = data.pageTitle;
+        }
+        if (data.morningLabel) state.morningLabel = data.morningLabel;
+        if (data.afternoonLabel) state.afternoonLabel = data.afternoonLabel;
+        if (data.maxSelections) state.maxSelections = data.maxSelections;
+        if (typeof data.maxMonthsAhead === 'number') state.maxMonthsAhead = data.maxMonthsAhead;
+        if (typeof data.isFixedMonth === 'boolean') {
+          state.isFixedMonth = data.isFixedMonth;
+          els.prevMonthBtn.style.visibility = state.isFixedMonth ? 'hidden' : 'visible';
+          els.nextMonthBtn.style.visibility = state.isFixedMonth ? 'hidden' : 'visible';
+        }
+        if (data.year && data.month) {
+          state.viewYear = data.year;
+          state.viewMonth = data.month;
+          els.calTitle.textContent = data.year + '年' + data.month + '月';
+        }
+        els.timeHint.textContent =
+          '※午前: ' + state.morningLabel + ' / 午後: ' + state.afternoonLabel + '（予定の前後バッファを考慮して表示しています）';
+
+        state.daysMap = {};
+        data.days.forEach(function (d) {
+          state.daysMap[d.date] = d;
+        });
+
+        updateNavButtons();
+        renderCalendar(data.year, data.month, data.days);
+      }
+
+      function renderCalendar(year, month, days) {
+        els.calGrid.innerHTML = '';
+        if (!days || days.length === 0) return;
+
+        var firstDow = days[0].dow;
+        for (var i = 0; i < firstDow; i++) {
+          var emptyCell = document.createElement('div');
+          emptyCell.className = 'cal-cell empty';
+          els.calGrid.appendChild(emptyCell);
+        }
+
+        days.forEach(function (d) {
+          var cell = document.createElement('div');
+          var selectable = d.status === 'full' || d.status === 'morning' || d.status === 'afternoon';
+          var selIndex = findSelectionIndex(d.date);
+
+          cell.className = 'cal-cell status-' + d.status + (selIndex !== -1 ? ' selected' : '');
+
+          var mark = '×';
+          var sub = '';
+          if (d.status === 'full') {
+            mark = '◯';
+            sub = '終日OK';
+          } else if (d.status === 'morning') {
+            mark = '△';
+            sub = '午前OK';
+          } else if (d.status === 'afternoon') {
+            mark = '△';
+            sub = '午後OK';
+          } else if (d.status === 'closed') {
+            mark = '−';
+            sub = d.isHoliday ? '祝日' : '';
+          } else if (d.status === 'past') {
+            mark = '−';
+            sub = '';
+          }
+
+          var html = '<div class="day-num">' + d.day + '</div>';
+          html += '<div class="mark">' + mark + '</div>';
+          if (sub) {
+            html += '<div class="sub-label">' + sub + '</div>';
+          }
+          if (selIndex !== -1) {
+            html += '<span class="selected-badge">✓</span>';
+          }
+          cell.innerHTML = html;
+
+          if (selectable) {
+            cell.setAttribute('role', 'button');
+            cell.setAttribute('tabindex', '0');
+            cell.addEventListener('click', function () {
+              toggleDateSelection(d);
+            });
+            cell.addEventListener('keydown', function (e) {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleDateSelection(d);
+              }
+            });
+          }
+
+          els.calGrid.appendChild(cell);
+        });
+      }
+
+      function findSelectionIndex(dateStr) {
+        for (var i = 0; i < state.selections.length; i++) {
+          if (state.selections[i].date === dateStr) return i;
+        }
+        return -1;
+      }
+
+      function toggleDateSelection(dayInfo) {
+        clearError();
+        var idx = findSelectionIndex(dayInfo.date);
+        if (idx !== -1) {
+          state.selections.splice(idx, 1);
+        } else {
+          if (state.selections.length >= state.maxSelections) {
+            showError('ご希望日程は最大' + state.maxSelections + '件まで選択できます。変更する場合は選択中の日程を1つ外してください。');
+            return;
+          }
+          var defaultSlot = dayInfo.status === 'full' ? 'full' : dayInfo.status;
+          state.selections.push({
+            date: dayInfo.date,
+            weekdayLabel: dayInfo.weekdayLabel,
+            dayStatus: dayInfo.status,
+            slot: defaultSlot,
+            timeNote: ''
+          });
+          // 日付順に並べて見やすくする
+          state.selections.sort(function (a, b) {
+            return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
+          });
+        }
+
+        // 現在表示中のカレンダーを再描画
+        var currentDays = Object.keys(state.daysMap)
+          .sort()
+          .map(function (k) { return state.daysMap[k]; });
+        renderCalendar(state.viewYear, state.viewMonth, currentDays);
+        renderSelectionList();
+      }
+
+      function renderSelectionList() {
+        els.selectionCount.textContent = state.selections.length + '件';
+
+        if (state.selections.length === 0) {
+          els.selectedList.innerHTML =
+            '<div class="empty-selection">カレンダーの <strong>◯</strong> または <strong>△</strong> の日をタップして選んでください。</div>';
+          return;
+        }
+
+        els.selectedList.innerHTML = '';
+        state.selections.forEach(function (sel, idx) {
+          var item = document.createElement('div');
+          item.className = 'selected-item';
+
+          var parts = sel.date.split('-');
+          var dateText = parseInt(parts[1], 10) + '月' + parseInt(parts[2], 10) + '日（' + sel.weekdayLabel + '）';
+
+          var top = document.createElement('div');
+          top.className = 'selected-item-top';
+          top.innerHTML =
+            '<div class="selected-date-label">' + dateText + '</div>';
+
+          var rmBtn = document.createElement('button');
+          rmBtn.type = 'button';
+          rmBtn.className = 'remove-btn';
+          rmBtn.textContent = '外す ✕';
+          rmBtn.addEventListener('click', function () {
+            state.selections.splice(idx, 1);
+            var currentDays = Object.keys(state.daysMap).sort().map(function (k) { return state.daysMap[k]; });
+            renderCalendar(state.viewYear, state.viewMonth, currentDays);
+            renderSelectionList();
+          });
+          top.appendChild(rmBtn);
+          item.appendChild(top);
+
+          if (sel.dayStatus === 'full') {
+            var pills = document.createElement('div');
+            pills.className = 'slot-pills';
+            [
+              { key: 'full', label: '終日OK' },
+              { key: 'morning', label: '午前希望' },
+              { key: 'afternoon', label: '午後希望' }
+            ].forEach(function (opt) {
+              var btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'slot-pill' + (sel.slot === opt.key ? ' active' : '');
+              btn.textContent = opt.label;
+              btn.addEventListener('click', function () {
+                sel.slot = opt.key;
+                renderSelectionList();
+              });
+              pills.appendChild(btn);
+            });
+            item.appendChild(pills);
+          } else {
+            var fixed = document.createElement('div');
+            fixed.className = 'slot-fixed';
+            fixed.textContent = sel.slot === 'morning'
+              ? '午前枠のみ空き（' + state.morningLabel + '）'
+              : '午後枠のみ空き（' + state.afternoonLabel + '）';
+            item.appendChild(fixed);
+          }
+
+          // 日ごとの希望時間帯入力欄
+          var timeWrap = document.createElement('div');
+          timeWrap.className = 'time-note-wrap';
+          var timeInput = document.createElement('input');
+          timeInput.type = 'text';
+          timeInput.className = 'time-note-input';
+          timeInput.value = sel.timeNote || '';
+          timeInput.placeholder = sel.dayStatus === 'afternoon'
+            ? '希望の時間帯（例：14:00〜16:00、15時以降など）'
+            : '希望の時間帯（例：10:00〜12:00、14時〜など・任意）';
+          timeInput.addEventListener('input', function (ev) {
+            sel.timeNote = ev.target.value;
+          });
+          timeWrap.appendChild(timeInput);
+          item.appendChild(timeWrap);
+
+          els.selectedList.appendChild(item);
+        });
+      }
+
+      function handleSubmit(e) {
+        e.preventDefault();
+        if (state.submitting) return;
+        clearError();
+
+        if (state.selections.length === 0) {
+          showError('ご希望の日程をカレンダーから1つ以上お選びください。');
+          return;
+        }
+
+        var company = els.companyInput.value.trim();
+        var name = els.nameInput.value.trim();
+        var note = els.noteInput.value.trim();
+
+        if (!company) {
+          showError('会社名をご入力ください。');
+          els.companyInput.focus();
+          return;
+        }
+        if (!name) {
+          showError('お名前をご入力ください。');
+          els.nameInput.focus();
+          return;
+        }
+
+        var payload = {
+          company: company,
+          name: name,
+          note: note,
+          selections: state.selections.map(function (s) {
+            return {
+              date: s.date,
+              slot: s.slot,
+              timeNote: (s.timeNote || '').trim()
+            };
+          })
+        };
+
+        state.submitting = true;
+        els.submitBtn.disabled = true;
+        els.submitBtn.innerHTML = '<span class="spinner" style="border-top-color:#fff;border-color:rgba(255,255,255,0.35);"></span> 送信中...';
+
+        fetch(GAS_API_URL, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        })
+          .then(function (res) {
+            if (!res.ok) throw new Error('通信エラー (' + res.status + ')');
+            return res.json();
+          })
+          .then(function (json) {
+            state.submitting = false;
+            if (!json || !json.ok) {
+              throw new Error((json && json.error) || '送信に失敗しました。時間をおいて再度お試しください。');
+            }
+            showSuccess(json.summaryLines || []);
+          })
+          .catch(function (err) {
+            state.submitting = false;
+            resetSubmitButton();
+            showError(err && err.message ? err.message : '送信に失敗しました。時間をおいて再度お試しください。');
+          });
+      }
+
+      function showSuccess(summaryLines) {
+        els.successSummaryList.innerHTML = '';
+        summaryLines.forEach(function (line) {
+          var li = document.createElement('li');
+          li.textContent = line;
+          els.successSummaryList.appendChild(li);
+        });
+        els.mainContent.style.display = 'none';
+        els.successView.style.display = 'block';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function handleReset() {
+        state.selections = [];
+        els.requestForm.reset();
+        resetSubmitButton();
+        clearError();
+        els.successView.style.display = 'none';
+        els.mainContent.style.display = 'grid';
+        renderSelectionList();
+        loadMonth(state.viewYear, state.viewMonth);
+      }
+
+      function resetSubmitButton() {
+        els.submitBtn.disabled = false;
+        els.submitBtn.textContent = 'この日程で希望を送る';
+      }
+
+      function showError(msg) {
+        els.errorBox.textContent = msg;
+        els.errorBox.style.display = 'block';
+      }
+
+      function clearError() {
+        els.errorBox.textContent = '';
+        els.errorBox.style.display = 'none';
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // ローカルプレビュー用のモック生成（2026年12月は社長の指定日程をそのまま表示）
+      var PREVIEW_MANUAL_MONTHS = {
+        '2026-12': {
+          '2026-12-03': 'full',
+          '2026-12-04': 'full',
+          '2026-12-05': 'afternoon',
+          '2026-12-06': 'full',
+          '2026-12-08': 'full',
+          '2026-12-09': 'full',
+          '2026-12-10': 'full',
+          '2026-12-11': 'full',
+          '2026-12-13': 'full',
+          '2026-12-15': 'full',
+          '2026-12-16': 'full',
+          '2026-12-17': 'full',
+          '2026-12-21': 'full',
+          '2026-12-22': 'full',
+          '2026-12-24': 'full',
+          '2026-12-25': 'full',
+          '2026-12-26': 'full',
+          '2026-12-27': 'full',
+          '2026-12-28': 'full',
+          '2026-12-30': 'full',
+          '2026-12-31': 'full'
+        }
+      };
+
+      function buildMockMonthData(year, month) {
+        var daysInMonth = new Date(year, month, 0).getDate();
+        var today = new Date();
+        var todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+        var weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+        var statuses = ['full', 'full', 'morning', 'afternoon', 'busy'];
+        var monthKey = year + '-' + (month < 10 ? '0' + month : month);
+        var manual = PREVIEW_MANUAL_MONTHS[monthKey];
+        var days = [];
+
+        for (var d = 1; d <= daysInMonth; d++) {
+          var dt = new Date(year, month - 1, d);
+          var dow = dt.getDay();
+          var key = monthKey + '-' + (d < 10 ? '0' + d : d);
+          var st;
+          if (dt.getTime() <= todayStart) {
+            st = 'past';
+          } else if (manual) {
+            st = manual[key] || 'busy';
+          } else {
+            st = statuses[(d + month) % statuses.length];
+          }
+          days.push({
+            date: key,
+            day: d,
+            dow: dow,
+            weekdayLabel: weekdays[dow],
+            status: st,
+            isHoliday: false
+          });
+        }
+        return {
+          year: year,
+          month: month,
+          days: days,
+          morningLabel: state.morningLabel,
+          afternoonLabel: state.afternoonLabel,
+          maxSelections: state.maxSelections,
+          maxMonthsAhead: state.maxMonthsAhead
+        };
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
