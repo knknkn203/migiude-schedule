@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>MIGIUDE 空き状況・日程ご希望フォーム</title>
+  <title>空き状況・日程ご希望フォーム</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -655,7 +655,6 @@
 <body>
   <div class="container">
     <header class="header">
-      <div class="brand-badge" id="brandBadge">MIGIUDE</div>
       <h1 id="pageTitle">空き状況・日程ご希望フォーム</h1>
       <p>カレンダーからご都合のよい日を選び、日ごとの希望時間帯と会社名・お名前を入力して送信してください。</p>
       <div class="demo-banner" id="demoBanner">
@@ -775,7 +774,6 @@
 
       // DOM elements
       var els = {
-        brandBadge: document.getElementById('brandBadge'),
         pageTitle: document.getElementById('pageTitle'),
         demoBanner: document.getElementById('demoBanner'),
         prevMonthBtn: document.getElementById('prevMonthBtn'),
@@ -798,7 +796,6 @@
       };
 
       function init() {
-        els.brandBadge.textContent = state.brandName;
         els.pageTitle.textContent = state.pageTitle;
         els.timeHint.textContent =
           '※午前: ' + state.morningLabel + ' / 午後: ' + state.afternoonLabel + '（予定の前後バッファを考慮して表示しています）';
@@ -873,14 +870,6 @@
       }
 
       function applyMonthData(data) {
-        if (data.brandName) {
-          state.brandName = data.brandName;
-          els.brandBadge.textContent = data.brandName;
-        }
-        if (data.pageTitle) {
-          state.pageTitle = data.pageTitle;
-          els.pageTitle.textContent = data.pageTitle;
-        }
         if (data.morningLabel) state.morningLabel = data.morningLabel;
         if (data.afternoonLabel) state.afternoonLabel = data.afternoonLabel;
         if (data.maxSelections) state.maxSelections = data.maxSelections;
