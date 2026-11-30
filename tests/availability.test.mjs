@@ -181,3 +181,41 @@ test('validateSubmissionPayload_ の正常系・異常系', () => {
     )
   );
 });
+
+test('parseTimeRangeFromNote_ は様々な日本語・記号の時間表記を正確に解釈する', () => {
+  const toPlain = (obj) => (obj ? { ...obj } : obj);
+  assert.deepEqual(toPlain(gas.parseTimeRangeFromNote_('14:00〜16:00', 'full', cfg)), {
+    startHour: 14, startMin: 0, endHour: 16, endMin: 0
+  });
+  assert.deepEqual(toPlain(gas.parseTimeRangeFromNote_('１０：３０－１２：００希望', 'full', cfg)), {
+    startHour: 10, startMin: 30, endHour: 12, endMin: 0
+  });
+  assert.deepEqual(toPlain(gas.parseTimeRangeFromNote_('14時半〜16時', 'full', cfg)), {
+    startHour: 14, startMin: 30, endHour: 16, endMin: 0
+  });
+  assert.deepEqual(toPlain(gas.parseTimeRangeFromNote_('午後2時〜4時', 'full', cfg)), {
+    startHour: 14, startMin: 0, endHour: 16, endMin: 0
+  });
+  assert.deepEqual(toPlain(gas.parseTimeRangeFromNote_('15時以降', 'afternoon', cfg)), {
+    startHour: 15, startMin: 0, endHour: 17, endMin: 0
+  });
+  assert.deepEqual(toPlain(gas.parseTimeRangeFromNote_('17:00〜', 'afternoon', cfg)), {
+    startHour: 17, startMin: 0, endHour: 18, endMin: 0
+  });
+  // 時刻が書かれていない場合は null（枠のデフォルトにフォールバック）
+  assert.equal(gas.parseTimeRangeFromNote_('いつでも大丈夫です', 'full', cfg), null);
+  assert.equal(gas.parseTimeRangeFromNote_('', 'full', cfg), null);
+});
+
+test('buildSlotDateRange_ は希望時間があればその時刻、無ければ枠デフォルトを使う', () => {
+  const parts = { year: 2026, month: 12, day: 10 };
+  const custom = gas.buildSlotDateRange_(parts, 'full', cfg, '13:30〜15:00');
+  assert.equal(custom.start.getHours(), 13);
+  assert.equal(custom.start.getMinutes(), 30);
+  assert.equal(custom.end.getHours(), 15);
+  assert.equal(custom.end.getMinutes(), 0);
+
+  const fallback = gas.buildSlotDateRange_(parts, 'afternoon', cfg, '');
+  assert.equal(fallback.start.getHours(), 13);
+  assert.equal(fallback.end.getHours(), 18);
+});

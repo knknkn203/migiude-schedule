@@ -279,7 +279,7 @@ function submitRequest(payload) {
     var createdEventIds = [];
     for (var j = 0; j < verified.length; j++) {
       var v = verified[j];
-      var range = buildSlotDateRange_(v.parts, v.slot, CONFIG);
+      var range = buildSlotDateRange_(v.parts, v.slot, CONFIG, v.timeNote);
       var timeSuffix = v.timeNote ? '（' + v.timeNote + '）' : '';
       var title = CONFIG.PROVISIONAL_PREFIX + company + ' ' + name + '様' + timeSuffix;
       var descLines = [
@@ -711,7 +711,94 @@ function slotToLabel_(slot, cfg) {
   return '終日OK ' + cfg.MORNING_START_HOUR + ':00〜' + cfg.AFTERNOON_END_HOUR + ':00';
 }
 
-function buildSlotDateRange_(parts, slot, cfg) {
+/**
+ * 希望時間帯メモ（例: "14:00〜16:00", "14時半-16時", "15時以降", "午後2時〜4時"）から
+ * 開始・終了の { startHour, startMin, endHour, endMin } を抽出する純粋関数。
+ * 解釈できない場合は null を返す（呼び出し元で枠のデフォルト時刻へフォールバック）。
+ */
+function parseTimeRangeFromNote_(timeNote, slot, cfg) {
+  if (!timeNote) return null;
+
+  // 全角英数・コロンを半角へ正規化
+  var normalized = String(timeNote)
+    .replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+    .replace(/：/g, ':')
+    .replace(/[〜～\-ー−–—]/g, '~')
+    .replace(/から/g, '~')
+    .replace(/\s+/g, '');
+
+  // 時刻トークンを抽出（例: 午後2時30分, 14:30, 14時半, 14時）
+  var tokenRegex = /(午前|午後)?(\d{1,2})(?::(\d{1,2})|時(?:(\d{1,2})分?|(半))?)/g;
+  var matches = [];
+  var m;
+  while ((m = tokenRegex.exec(normalized)) !== null) {
+    var meridiem = m[1] || '';
+    var hour = parseInt(m[2], 10);
+    var min = 0;
+    if (m[3] !== undefined) {
+      min = parseInt(m[3], 10);
+    } else if (m[4] !== undefined) {
+      min = parseInt(m[4], 10);
+    } else if (m[5] === '半') {
+      min = 30;
+    }
+
+    if (meridiem === '午後' && hour >= 1 && hour <= 11) {
+      hour += 12;
+    } else if (meridiem === '午前' && hour === 12) {
+      hour = 0;
+    } else if (!meridiem && slot === 'afternoon' && hour >= 1 && hour <= 6) {
+      // 午後枠で「2時〜4時」のように書かれた場合は 14:00〜16:00 とみなす
+      hour += 12;
+    }
+
+    if (hour >= 0 && hour <= 23 && min >= 0 && min <= 59) {
+      matches.push({ hour: hour, min: min, index: m.index });
+    }
+  }
+
+  if (matches.length === 0) return null;
+
+  var start = matches[0];
+  var end;
+  if (matches.length >= 2) {
+    end = matches[1];
+    // 例: "午後2時〜4時" の2つ目に午前/午後が無い場合は午後に補正
+    if (end.hour * 60 + end.min <= start.hour * 60 + start.min && end.hour >= 1 && end.hour <= 11) {
+      end = { hour: end.hour + 12, min: end.min };
+    }
+    if (end.hour * 60 + end.min <= start.hour * 60 + start.min) {
+      return null;
+    }
+  } else {
+    // 開始時刻のみ指定（例: "14時以降", "14:00〜"）→ デフォルト2時間（最大 AFTERNOON_END_HOUR または 23:00）
+    var defaultDurationMin = 120;
+    var startTotal = start.hour * 60 + start.min;
+    var maxEndHour = slot === 'morning' ? cfg.MORNING_END_HOUR : cfg.AFTERNOON_END_HOUR;
+    var capTotal = Math.max(maxEndHour * 60, startTotal + 60);
+    var endTotal = Math.min(startTotal + defaultDurationMin, capTotal, 23 * 60);
+    if (endTotal <= startTotal) {
+      endTotal = Math.min(startTotal + 60, 23 * 60 + 59);
+    }
+    end = { hour: Math.floor(endTotal / 60), min: endTotal % 60 };
+  }
+
+  return {
+    startHour: start.hour,
+    startMin: start.min,
+    endHour: end.hour,
+    endMin: end.min
+  };
+}
+
+function buildSlotDateRange_(parts, slot, cfg, timeNote) {
+  var parsed = parseTimeRangeFromNote_(timeNote, slot, cfg);
+  if (parsed) {
+    return {
+      start: new Date(parts.year, parts.month - 1, parts.day, parsed.startHour, parsed.startMin, 0, 0),
+      end: new Date(parts.year, parts.month - 1, parts.day, parsed.endHour, parsed.endMin, 0, 0)
+    };
+  }
   var startHour = slot === 'afternoon' ? cfg.AFTERNOON_START_HOUR : cfg.MORNING_START_HOUR;
   var endHour = slot === 'morning' ? cfg.MORNING_END_HOUR : cfg.AFTERNOON_END_HOUR;
   return {
