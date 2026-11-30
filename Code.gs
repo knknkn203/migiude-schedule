@@ -13,6 +13,12 @@ var CONFIG = {
   // 読み取り・仮登録に使う Google カレンダー ID（通常は 'primary' でOK）
   CALENDAR_ID: 'primary',
 
+  // 仮登録先のカレンダー名（名前にこの文字を含むカレンダーがあればそちらへ登録。無ければ CALENDAR_ID へフォールバック）
+  TARGET_CALENDAR_NAME: 'EPIC',
+
+  // 仮登録する予定のイベント色（空なら EPIC カレンダー自体の赤色をそのまま使用）
+  EVENT_COLOR: '',
+
   // 希望日が届いたときの通知先メールアドレス（空文字ならデプロイした本人のメールへ送信）
   NOTIFY_EMAIL: '',
 
@@ -171,10 +177,9 @@ function getMonthAvailability(year, month) {
     }
   }
 
-  var calendar = getTargetCalendar_();
   var monthStart = new Date(reqYear, reqMonth - 1, 1, 0, 0, 0, 0);
   var monthEnd = new Date(reqYear, reqMonth, 1, 0, 0, 0, 0);
-  var rawEvents = calendar.getEvents(monthStart, monthEnd);
+  var rawEvents = getEventsAcrossCalendars_(monthStart, monthEnd);
   var normalizedEvents = normalizeGasEvents_(rawEvents, CONFIG);
   var holidaySet = getJapanHolidaySet_(monthStart, monthEnd, CONFIG);
 
@@ -229,7 +234,7 @@ function submitRequest(payload) {
       var dayStart = new Date(parts.year, parts.month - 1, parts.day, 0, 0, 0, 0);
       var dayEnd = new Date(parts.year, parts.month - 1, parts.day + 1, 0, 0, 0, 0);
 
-      var dayEvents = normalizeGasEvents_(calendar.getEvents(dayStart, dayEnd), CONFIG);
+      var dayEvents = normalizeGasEvents_(getEventsAcrossCalendars_(dayStart, dayEnd), CONFIG);
       var holidaySet = getJapanHolidaySet_(dayStart, dayEnd, CONFIG);
       var availability = evaluateDayAvailability(
         parts.year,
@@ -295,6 +300,9 @@ function submitRequest(payload) {
       var created = calendar.createEvent(title, range.start, range.end, {
         description: descLines.join('\n')
       });
+      if (CONFIG.EVENT_COLOR && typeof CalendarApp !== 'undefined' && CalendarApp.EventColor && CalendarApp.EventColor[CONFIG.EVENT_COLOR]) {
+        created.setColor(CalendarApp.EventColor[CONFIG.EVENT_COLOR]);
+      }
       createdEventIds.push(created.getId());
     }
 
@@ -616,7 +624,24 @@ function getJapanHolidaySet_(rangeStart, rangeEnd, cfg) {
   return set;
 }
 
+/**
+ * 仮登録先のカレンダーを取得する
+ * TARGET_CALENDAR_NAME（例: 'EPIC'）に一致する所有カレンダーがあればそれを優先し、無ければ CALENDAR_ID を使う
+ */
 function getTargetCalendar_() {
+  if (CONFIG.TARGET_CALENDAR_NAME) {
+    var exact = CalendarApp.getCalendarsByName(CONFIG.TARGET_CALENDAR_NAME);
+    if (exact && exact.length > 0) {
+      return exact[0];
+    }
+    var allOwned = CalendarApp.getAllOwnedCalendars();
+    var targetUpper = String(CONFIG.TARGET_CALENDAR_NAME).toUpperCase();
+    for (var i = 0; i < allOwned.length; i++) {
+      if (String(allOwned[i].getName() || '').toUpperCase().indexOf(targetUpper) !== -1) {
+        return allOwned[i];
+      }
+    }
+  }
   var cal =
     CONFIG.CALENDAR_ID === 'primary'
       ? CalendarApp.getDefaultCalendar()
@@ -625,6 +650,35 @@ function getTargetCalendar_() {
     throw new Error('対象の Google カレンダーが見つかりません。CALENDAR_ID を確認してください。');
   }
   return cal;
+}
+
+/**
+ * 空き判定用に、メインカレンダーと仮登録先カレンダー（EPIC 等）の両方から予定を集める
+ */
+function getEventsAcrossCalendars_(rangeStart, rangeEnd) {
+  var cals = [];
+  var seenIds = {};
+
+  var primaryCal =
+    CONFIG.CALENDAR_ID === 'primary'
+      ? CalendarApp.getDefaultCalendar()
+      : CalendarApp.getCalendarById(CONFIG.CALENDAR_ID);
+  if (primaryCal && !seenIds[primaryCal.getId()]) {
+    cals.push(primaryCal);
+    seenIds[primaryCal.getId()] = true;
+  }
+
+  var targetCal = getTargetCalendar_();
+  if (targetCal && !seenIds[targetCal.getId()]) {
+    cals.push(targetCal);
+    seenIds[targetCal.getId()] = true;
+  }
+
+  var events = [];
+  for (var i = 0; i < cals.length; i++) {
+    events = events.concat(cals[i].getEvents(rangeStart, rangeEnd));
+  }
+  return events;
 }
 
 function formatDateKey_(year, month, day) {
